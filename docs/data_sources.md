@@ -12,4 +12,3 @@ Public datasets discussed in the plan are optional future extensions, not inputs
 Follow each source's current license and citation requirements when downloading it.
 No public-data or ML result is claimed by this repository.
 
-Publishing guidance follows [GitHub's official local-code guide](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github).

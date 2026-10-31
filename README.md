@@ -1,11 +1,9 @@
 # Steel Manufacturing Operations Analytics
 
-Portfolio project for [VaragaHaghoubians](https://github.com/VaragaHaghoubians).
-
 ## Overview
 
-A beginner-friendly Python portfolio project simulating a small steel fabrication plant with **Pressing →
-Spot Welding → Machining → Inspection → Packaging**. [Start with the learning guide](START_HERE.md). Python turns six months of
+A Python project simulating a small steel fabrication plant with **Pressing →
+Spot Welding → Machining → Inspection → Packaging**. Python turns six months of
 machine-shift observations into production, downtime, scrap, cycle-time, and OEE analysis.
 
 **This project uses synthetic data and is inspired by common manufacturing workflows.
@@ -89,13 +87,13 @@ No ML or predictive maintenance is required in version one.
 
 ```text
 steel-manufacturing-operations-analytics/
-├── README.md, START_HERE.md, requirements.txt, .gitignore, LICENSE
+├── README.md, requirements.txt, .gitignore, LICENSE
 ├── data/raw/manufacturing_data.csv
 ├── data/processed/       # clean data, KPI CSVs, Excel export
 ├── notebooks/           # seven executed business-question notebooks
 ├── src/                 # short Python scripts for each step
 ├── reports/             # figures, management summary PDF/Markdown, metrics JSON
-├── docs/                # schema, methodology, recruiter guide, publishing guide
+├── docs/                # schema, methodology, KPI examples, validation
 ├── dashboard/README.md  # optional Excel / Power BI extension
 └── tests/               # three simple calculation and data checks
 ```
@@ -117,8 +115,7 @@ Optional notebook environment:
 ```
 To change the simulation, edit `DAYS` and `SEED` near the top of `src/main.py`, then run it again.
 Reports are regenerated. The capacity screen assumes the simulator's 450-minute shift;
-Validate that assumption before supplying external data. Publish instructions are in
-[docs/github_setup.md](docs/github_setup.md). Tests and verification details are in
+validate that assumption before supplying external data. Tests and verification details are in
 [docs/validation.md](docs/validation.md).
 
 ## Limitations

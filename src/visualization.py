@@ -1,4 +1,4 @@
-"""Four recruiter-friendly chart exports with explicit units and simulation labels."""
+"""Four chart exports with explicit units and simulation labels."""
 from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
