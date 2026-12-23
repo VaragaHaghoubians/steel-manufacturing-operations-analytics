@@ -1,5 +1,15 @@
 # Steel Manufacturing Operations Analytics
 
+## Main findings (synthetic data)
+
+- The two welding machines have the lowest OEE: 66.8% for WELD_01 and 67.0% for WELD_10HEAD. Overall OEE is 74.4%.
+- Production reached 90.8% of the planned quantity.
+- Setup is the largest time loss, 40.7% of all lost time. Together with material shortages and tool changes it makes up 72.9%.
+- Welding defects are the largest scrap category, 27.2% of all scrap.
+
+The data comes from a simulator, and some of these problems were built into it on purpose.
+More detail is in the [management summary](reports/manufacturing_summary.md).
+
 ## Overview
 
 A Python project simulating a small steel fabrication plant with **Pressing →
