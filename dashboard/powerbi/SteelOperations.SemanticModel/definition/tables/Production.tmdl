@@ -1,0 +1,228 @@
+/// Synthetic data. One row per date, shift and machine. Quantities count process-stage completions, not shipped units.
+table Production
+
+	measure 'Planned Quantity' = SUM(Production[planned_quantity])
+		formatString: #,##0
+		displayFolder: Totals
+
+	measure 'Actual Quantity' = SUM(Production[actual_quantity])
+		formatString: #,##0
+		displayFolder: Totals
+
+	measure 'Good Quantity' = SUM(Production[good_quantity])
+		formatString: #,##0
+		displayFolder: Totals
+
+	measure 'Scrap Quantity' = SUM(Production[scrap_quantity])
+		formatString: #,##0
+		displayFolder: Totals
+
+	measure 'Planned Production Minutes' = SUM(Production[planned_production_min])
+		formatString: #,##0
+		displayFolder: Totals
+
+	measure 'Runtime Minutes' = SUM(Production[runtime_min])
+		formatString: #,##0
+		displayFolder: Totals
+
+	measure 'Setup Minutes' = SUM(Production[setup_time_min])
+		formatString: #,##0
+		displayFolder: Totals
+
+	measure 'Downtime Minutes' = SUM(Production[downtime_min])
+		formatString: #,##0
+		displayFolder: Totals
+
+	/// Setup plus downtime, in hours.
+	measure 'Lost Hours' = DIVIDE([Setup Minutes] + [Downtime Minutes], 60)
+		formatString: #,##0
+		displayFolder: Totals
+
+	/// How long the actual output would take at ideal speed.
+	measure 'Ideal Minutes' = SUMX(Production, Production[actual_quantity] * Production[ideal_cycle_time_sec] / 60)
+		formatString: #,##0
+		displayFolder: Totals
+
+	measure 'Production Attainment' = DIVIDE([Actual Quantity], [Planned Quantity])
+		formatString: 0.0%
+		displayFolder: KPIs
+
+	measure 'Scrap Rate' = DIVIDE([Scrap Quantity], [Actual Quantity])
+		formatString: 0.0%
+		displayFolder: KPIs
+
+	measure Availability = DIVIDE([Runtime Minutes], [Planned Production Minutes])
+		formatString: 0.0%
+		displayFolder: KPIs
+
+	measure Performance = DIVIDE([Ideal Minutes], [Runtime Minutes])
+		formatString: 0.0%
+		displayFolder: KPIs
+
+	measure Quality = DIVIDE([Good Quantity], [Actual Quantity])
+		formatString: 0.0%
+		displayFolder: KPIs
+
+	/// Pooled availability x pooled performance x pooled quality. Blank when any of the three is blank.
+	measure OEE = [Availability] * [Performance] * [Quality]
+		formatString: 0.0%
+		displayFolder: KPIs
+
+	measure 'Weighted Cycle Time (sec)' = DIVIDE(SUMX(Production, Production[cycle_time_sec] * Production[actual_quantity]), [Actual Quantity])
+		formatString: #,##0.0
+		displayFolder: KPIs
+
+	measure 'Actual Units per Runtime Hour' = DIVIDE([Actual Quantity], DIVIDE([Runtime Minutes], 60))
+		formatString: #,##0.0
+		displayFolder: KPIs
+
+	measure 'Good Units per Planned Machine Hour' = DIVIDE([Good Quantity], DIVIDE([Planned Production Minutes], 60))
+		formatString: #,##0.0
+		displayFolder: KPIs
+
+	/// Capacity screen. Read it by operation: parallel machines are added first, then averaged over 450-minute shifts.
+	measure 'Good Units per Scheduled Hour' =
+			DIVIDE(
+				AVERAGEX(
+					SUMMARIZE(Production, 'Date'[Date], Shift[Shift], Machine[Operation]),
+					[Good Quantity]
+				),
+				7.5
+			)
+		formatString: #,##0.0
+		displayFolder: KPIs
+
+	measure 'Scrap Units by Defect' =
+			VAR Amount = [Scrap Quantity]
+			RETURN
+				IF(Amount > 0, Amount)
+		formatString: #,##0
+		displayFolder: Pareto
+
+	measure 'Scrap Share' = DIVIDE([Scrap Units by Defect], CALCULATE([Scrap Units by Defect], ALLSELECTED(Production[defect_type])))
+		formatString: 0.0%
+		displayFolder: Pareto
+
+	/// Running share from the largest defect type down. Tied categories show the same value.
+	measure 'Scrap Cumulative Share' =
+			VAR Amount = [Scrap Units by Defect]
+			VAR Total = CALCULATE([Scrap Units by Defect], ALLSELECTED(Production[defect_type]))
+			VAR Running =
+				SUMX(
+					FILTER(ALLSELECTED(Production[defect_type]), [Scrap Units by Defect] >= Amount),
+					[Scrap Units by Defect]
+				)
+			RETURN
+				IF(NOT ISBLANK(Amount), DIVIDE(Running, Total))
+		formatString: 0.0%
+		displayFolder: Pareto
+
+	column date
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column shift
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: shift
+
+	column machine_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: machine_id
+
+	column product_type
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_type
+
+	column defect_type
+		dataType: string
+		summarizeBy: none
+		sourceColumn: defect_type
+
+	column planned_quantity
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: planned_quantity
+
+	column actual_quantity
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: actual_quantity
+
+	column good_quantity
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: good_quantity
+
+	column scrap_quantity
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: scrap_quantity
+
+	column cycle_time_sec
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: cycle_time_sec
+
+	column ideal_cycle_time_sec
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: ideal_cycle_time_sec
+
+	column planned_production_min
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: planned_production_min
+
+	column setup_time_min
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: setup_time_min
+
+	column downtime_min
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: downtime_min
+
+	column runtime_min
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: runtime_min
+
+	partition Production = m
+		mode: import
+		source =
+				Table.SelectColumns(CleanData, {
+					"date", "shift", "machine_id", "product_type", "defect_type",
+					"planned_quantity", "actual_quantity", "good_quantity", "scrap_quantity",
+					"cycle_time_sec", "ideal_cycle_time_sec",
+					"planned_production_min", "setup_time_min", "downtime_min", "runtime_min"
+				})

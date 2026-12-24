@@ -1,0 +1,20 @@
+/// Machines and the operation each one performs.
+table Machine
+
+	column Machine
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Machine
+
+	column Operation
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Operation
+
+	partition Machine = m
+		mode: import
+		source =
+				Table.RenameColumns(
+					Table.Distinct(Table.SelectColumns(CleanData, {"machine_id", "operation"})),
+					{{"machine_id", "Machine"}, {"operation", "Operation"}}
+				)

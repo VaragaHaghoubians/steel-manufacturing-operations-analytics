@@ -30,8 +30,8 @@ These are disclosed simulation choices, not discoveries about an actual factory.
 
 Generation, cleaning/validation, pooled metrics, four charts, seven executed notebooks,
 KPI CSVs, an Excel workbook, a PDF briefing and simple checks and GitHub instructions.
-Python analysis is the primary deliverable; a native Power BI dashboard is deferred as
-in the plan. ML and predictive maintenance are outside version one.
+Python analysis is the primary deliverable. An interactive HTML dashboard and a text-based
+Power BI project were added later; see dashboard/README.md for what has been checked. ML and predictive maintenance are outside version one.
 
 ## Acceptance criteria
 

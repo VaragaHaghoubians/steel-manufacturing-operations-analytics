@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<!-- Edit this template, then run src/dashboard.py to rebuild index.html. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steel operations dashboard (synthetic data)</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,.12);
+  --bar: #257de0; --line: #f47230; --note: #fff4d6; --note-ink: #4d3a00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,.14);
+    --bar: #338ced; --line: #e76624; --note: #3a2e0c; --note-ink: #f7e3ab;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 20px 40px; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 0; }
+p { margin: 0; }
+.muted { color: var(--ink-2); }
+.synthetic { background: var(--note); color: var(--note-ink); border-radius: 6px;
+  padding: 8px 12px; margin: 14px 0 16px; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 6px; }
+.field { display: grid; gap: 4px; }
+.field > span { font-size: 12px; color: var(--ink-2); }
+.filters select, .filters input[type=date], .filters button, summary.pick {
+  height: 36px; padding: 0 10px; border: 1px solid var(--axis); border-radius: 6px;
+  background: var(--surface); color: var(--ink); font: inherit; }
+.filters button { cursor: pointer; }
+details.multi { position: relative; }
+summary.pick { list-style: none; cursor: pointer; display: flex; align-items: center;
+  justify-content: space-between; gap: 10px; min-width: 128px; max-width: 190px; white-space: nowrap; }
+summary.pick::-webkit-details-marker { display: none; }
+summary.pick::after { content: ""; flex: none; width: 7px; height: 7px; margin-top: -4px;
+  border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+summary.pick span { overflow: hidden; text-overflow: ellipsis; }
+.menu { position: absolute; z-index: 5; top: 40px; left: 0; min-width: 100%; padding: 6px;
+  background: var(--surface); border: 1px solid var(--axis); border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.16); }
+.menu label { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 4px;
+  white-space: nowrap; cursor: pointer; }
+.menu label:hover { background: var(--page); }
+:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
+#scope { margin: 0 0 14px; font-size: 13px; }
+
+.kpis { display: grid; grid-template-columns: 2.2fr 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; min-width: 0; }
+.value { font-size: 28px; font-weight: 600; line-height: 1.2; }
+.oee { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.oee .value.hero { font-size: 48px; line-height: 1.05; }
+.factors { display: flex; align-items: end; gap: 10px; }
+.factors b { display: block; font-size: 18px; font-weight: 600; }
+.factors .op { font-size: 18px; color: var(--ink-2); }
+.small { font-size: 12px; }
+
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 8px; margin-bottom: 10px; }
+.head select { height: 32px; padding: 0 8px; border: 1px solid var(--axis); border-radius: 6px;
+  background: var(--surface); color: var(--ink); font: inherit; }
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--ink-2); }
+.legend i { display: inline-block; margin-right: 6px; vertical-align: middle; }
+.legend .k-bar { width: 10px; height: 10px; border-radius: 2px; background: var(--bar); }
+.legend .k-line { width: 16px; height: 2px; background: var(--line); }
+svg { display: block; width: 100%; overflow: visible; }
+svg text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+svg text.strong { fill: var(--ink); }
+.hit { fill: transparent; outline: none; }
+.hit:focus-visible { stroke: var(--bar); stroke-width: 2; }
+.mark { fill: var(--bar); }
+g.item:hover .mark, g.item:focus-within .mark { filter: brightness(1.15); }
+details.data { margin-top: 10px; }
+details.data summary { cursor: pointer; color: var(--ink-2); font-size: 13px; width: max-content; }
+.scroll { max-height: 260px; overflow: auto; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--ink-2); font-weight: 500; position: sticky; top: 0; background: var(--surface); }
+.empty { padding: 48px 0; text-align: center; color: var(--ink-2); }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--axis); border-radius: 6px; padding: 8px 10px; font-size: 12px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.18); max-width: 260px; }
+#tip b { font-size: 14px; }
+#tip div { color: var(--ink-2); }
+footer { margin-top: 18px; font-size: 13px; color: var(--ink-2); max-width: 90ch; }
+footer p + p { margin-top: 6px; }
+@media (max-width: 900px) { .kpis { grid-template-columns: 1fr 1fr 1fr; } .oee { grid-column: 1 / -1; } .charts { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { main { padding: 16px 12px 32px; } .kpis { grid-template-columns: 1fr; } .value.hero { width: 100%; }
+  .filters .field, .filters button { flex: 1 1 45%; } .filters select, .filters input, summary.pick { width: 100%; max-width: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Steel operations dashboard</h1>
+  <p class="muted">Pressing, spot welding, machining, inspection and packaging. One record per machine and shift.</p>
+  <p class="synthetic"><strong>Synthetic data.</strong> Every figure comes from a simulator, not from a real plant.</p>
+
+  <section class="filters" aria-label="Filters">
+    <label class="field"><span>Period</span><select id="period"></select></label>
+    <label class="field"><span>From</span><input type="date" id="from"></label>
+    <label class="field"><span>To</span><input type="date" id="to"></label>
+    <div id="pickers" style="display:contents"></div>
+    <button type="button" id="reset">Reset filters</button>
+  </section>
+  <p id="scope" class="muted" role="status"></p>
+
+  <section class="kpis" aria-label="Key figures">
+    <div class="card oee">
+      <div><p class="muted">OEE</p><p class="value hero" data-kpi="oee"></p></div>
+      <div class="factors">
+        <div><span class="small muted">Availability</span><b data-kpi="availability"></b></div><span class="op">×</span>
+        <div><span class="small muted">Performance</span><b data-kpi="performance"></b></div><span class="op">×</span>
+        <div><span class="small muted">Quality</span><b data-kpi="quality"></b></div>
+      </div>
+    </div>
+    <div class="card"><p class="muted">Production attainment</p><p class="value" data-kpi="production_attainment"></p><p class="small muted" id="sub-attainment"></p></div>
+    <div class="card"><p class="muted">Scrap rate</p><p class="value" data-kpi="scrap_rate"></p><p class="small muted" id="sub-scrap"></p></div>
+    <div class="card"><p class="muted">Lost time</p><p class="value" data-kpi="lost_time_min"></p><p class="small muted" id="sub-lost"></p></div>
+  </section>
+
+  <section class="charts" aria-label="Charts">
+    <article class="card" id="attainment"><div class="head"><div><h2>Production attainment</h2><p class="small muted" id="attainment-note"></p></div></div><div class="plot"></div></article>
+    <article class="card" id="oee"><div class="head"><div><h2>OEE comparison</h2><p class="small muted">Lowest first</p></div>
+      <label class="small muted">Group by <select id="group"><option value="machine">Machine</option><option value="operation">Operation</option><option value="shift">Shift</option><option value="product">Product</option></select></label></div><div class="plot"></div></article>
+    <article class="card" id="downtime"><div class="head"><div><h2>Downtime Pareto</h2><p class="small muted">Share of lost time, setup included</p></div>
+      <div class="legend"><span><i class="k-bar"></i>Share</span><span><i class="k-line"></i>Cumulative</span></div></div><div class="plot"></div></article>
+    <article class="card" id="scrap"><div class="head"><div><h2>Scrap Pareto</h2><p class="small muted">Share of scrapped units</p></div>
+      <div class="legend"><span><i class="k-bar"></i>Share</span><span><i class="k-line"></i>Cumulative</span></div></div><div class="plot"></div></article>
+  </section>
+
+  <footer>
+    <p>Every ratio is recalculated from summed numerators and denominators for the current filters. OEE is pooled availability × pooled performance × pooled quality.</p>
+    <p>Quantities count completions at each process stage, so the total is not shipped output. Each record carries one dominant downtime reason and one dominant defect type.</p>
+  </footer>
+</main>
+<div id="tip" hidden></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+'use strict';
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const LABELS = DATA.labels;
+const FIRST = LABELS.date[0], LAST = LABELS.date[LABELS.date.length - 1];
+// Each row holds label positions first, then the measured quantities and times.
+const ROWS = DATA.rows.map(r => ({
+  date: LABELS.date[r[0]], shift: LABELS.shift[r[1]], machine: LABELS.machine[r[2]],
+  operation: DATA.operation_of_machine[r[2]], product: LABELS.product[r[3]],
+  reason: LABELS.reason[r[4]], defect: LABELS.defect[r[5]],
+  planned: r[6], actual: r[7], good: r[8], scrap: r[9], idealSec: r[10],
+  plannedMin: r[11], runtime: r[12], setup: r[13], downtime: r[14]
+}));
+const PICKERS = [['machine', 'Machine'], ['operation', 'Operation'], ['shift', 'Shift'], ['product', 'Product']];
+const options = { machine: LABELS.machine, operation: [...new Set(DATA.operation_of_machine)], shift: LABELS.shift, product: LABELS.product };
+const state = { from: FIRST, to: LAST, group: 'machine', machine: new Set(), operation: new Set(), shift: new Set(), product: new Set() };
+
+// ---------- calculations: same definitions as src/kpi.py ----------
+const ratio = (a, b) => b === 0 ? null : a / b;
+function summarize(rows) {
+  const s = { planned: 0, actual: 0, good: 0, scrap: 0, plannedMin: 0, runtime: 0, setup: 0, downtime: 0, ideal: 0 };
+  for (const r of rows) {
+    s.planned += r.planned; s.actual += r.actual; s.good += r.good; s.scrap += r.scrap;
+    s.plannedMin += r.plannedMin; s.runtime += r.runtime; s.setup += r.setup; s.downtime += r.downtime;
+    s.ideal += r.actual * r.idealSec / 60;
+  }
+  s.production_attainment = ratio(s.actual, s.planned);
+  s.scrap_rate = ratio(s.scrap, s.actual);
+  s.availability = ratio(s.runtime, s.plannedMin);
+  s.performance = ratio(s.ideal, s.runtime);
+  s.quality = ratio(s.good, s.actual);
+  s.oee = [s.availability, s.performance, s.quality].includes(null) ? null : s.availability * s.performance * s.quality;
+  s.lost_time_min = s.setup + s.downtime;
+  return s;
+}
+function groupBy(rows, key) {
+  const groups = new Map();
+  for (const r of rows) { const k = key(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  return groups;
+}
+function pareto(pairs) {
+  const totals = new Map();
+  for (const [name, amount] of pairs) if (amount > 0) totals.set(name, (totals.get(name) || 0) + amount);
+  const total = [...totals.values()].reduce((a, b) => a + b, 0);
+  let running = 0;
+  return [...totals].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name, amount]) => { running += amount; return { name, amount, share: amount / total, cumulative: running / total }; });
+}
+const selected = () => ROWS.filter(r => r.date >= state.from && r.date <= state.to &&
+  PICKERS.every(([k]) => state[k].size === 0 || state[k].has(r[k])));
+
+// ---------- formatting ----------
+const pct = v => v === null ? 'n/a' : (v * 100).toFixed(1) + '%';
+const num = v => Math.round(v).toLocaleString('en-US');
+const day = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const shortDay = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const monday = iso => addDays(iso, -((new Date(iso + 'T00:00:00Z').getUTCDay() + 6) % 7));
+const $ = id => document.getElementById(id);
+function el(tag, attrs = {}, text) {
+  const svg = ['svg', 'g', 'path', 'line', 'rect', 'circle', 'text'].includes(tag);
+  const node = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+// ---------- tooltip ----------
+const tip = $('tip');
+function showTip(x, y, lines) {
+  tip.replaceChildren(el('b', {}, lines[0]), ...lines.slice(1).map(t => el('div', {}, t)));
+  tip.hidden = false;
+  const b = tip.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(x + 14, innerWidth - b.width - 8)) + 'px';
+  tip.style.top = (y - b.height - 12 < 8 ? y + 16 : y - b.height - 12) + 'px';
+}
+function hover(node, lines) {
+  node.addEventListener('pointermove', e => showTip(e.clientX, e.clientY, lines));
+  node.addEventListener('pointerleave', () => { tip.hidden = true; });
+  node.addEventListener('focus', () => { const b = node.getBoundingClientRect(); showTip(b.x + b.width / 2, b.y, lines); });
+  node.addEventListener('blur', () => { tip.hidden = true; });
+}
+const hit = (x, y, width, height, lines) => {
+  const node = el('rect', { class: 'hit', x, y, width, height, tabindex: 0, role: 'img', 'aria-label': lines.join(', ') });
+  hover(node, lines);
+  return node;
+};
+
+// ---------- charts ----------
+function place(id, svg, headers, rows) {
+  const card = $(id), open = card.querySelector('details.data')?.open;
+  card.querySelector('.plot').replaceChildren(svg);
+  card.querySelector('details.data')?.remove();
+  const box = el('details', { class: 'data' }), table = el('table'), scroll = el('div', { class: 'scroll', tabindex: 0 });
+  box.open = !!open;
+  const line = (cells, tag) => { const tr = el('tr'); cells.forEach(c => tr.append(el(tag, {}, c))); return tr; };
+  const thead = el('thead'), tbody = el('tbody');
+  thead.append(line(headers, 'th')); tbody.append(...rows.map(r => line(r, 'td')));
+  table.append(thead, tbody); scroll.append(table); box.append(el('summary', {}, 'Data table'), scroll);
+  card.append(box);
+}
+const plotWidth = id => Math.max(260, $(id).querySelector('.plot').clientWidth);
+
+function attainmentChart(rows) {
+  const id = 'attainment', days = (Date.parse(state.to) - Date.parse(state.from)) / 864e5 + 1, daily = days <= 35;
+  $('attainment-note').textContent = `Actual ÷ planned quantity, by ${daily ? 'day' : 'week'}. The axis does not start at zero.`;
+  const points = [...groupBy(rows, r => daily ? r.date : monday(r.date))].sort((a, b) => a[0] < b[0] ? -1 : 1)
+    .map(([date, g]) => ({ date, ...summarize(g) })).filter(p => p.production_attainment !== null);
+  const W = plotWidth(id), H = 270, L = 44, R = 50, T = 22, B = 28;
+  const values = points.map(p => p.production_attainment);
+  let lo = Math.floor((Math.min(...values) - .01) * 20) / 20, hi = Math.max(1.05, Math.ceil((Math.max(...values) + .01) * 20) / 20);
+  const step = hi - lo > .5 ? .2 : hi - lo > .25 ? .1 : .05;
+  lo = Math.floor(lo / step + 1e-9) * step;
+  const t0 = Date.parse(points[0].date), t1 = Date.parse(points[points.length - 1].date);
+  const x = p => t1 === t0 ? (L + W - R) / 2 : L + (Date.parse(p.date) - t0) / (t1 - t0) * (W - L - R);
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H });
+  for (let v = lo; v <= hi + 1e-9; v += step) {
+    svg.append(el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--grid)' }),
+      el('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, Math.round(v * 100) + '%'));
+  }
+  svg.append(el('line', { x1: L, x2: W - R, y1: y(1), y2: y(1), stroke: 'var(--ink-2)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }),
+    el('text', { x: L + 4, y: y(1) - 6 }, 'Plan 100%'));
+  const every = Math.ceil(points.length / Math.max(2, Math.floor((W - L - R) / 72)));
+  points.forEach((p, i) => { if (i % every === 0) svg.append(el('text', { x: x(p), y: H - 6, 'text-anchor': 'middle' }, shortDay(p.date))); });
+  svg.append(el('path', { d: points.map((p, i) => (i ? 'L' : 'M') + x(p) + ' ' + y(p.production_attainment)).join(''),
+    fill: 'none', stroke: 'var(--bar)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  const cross = el('line', { y1: T, y2: H - B, stroke: 'var(--axis)', visibility: 'hidden' });
+  const dot = el('circle', { r: 4.5, fill: 'var(--bar)', stroke: 'var(--surface)', 'stroke-width': 2 });
+  const last = points[points.length - 1];
+  const rest = () => { cross.setAttribute('visibility', 'hidden'); dot.setAttribute('cx', x(last)); dot.setAttribute('cy', y(last.production_attainment)); };
+  rest();
+  svg.append(cross, dot, el('text', { class: 'strong', x: x(last) + 9, y: y(last.production_attainment) + 4 }, pct(last.production_attainment)));
+  points.forEach((p, i) => {
+    const left = i ? (x(points[i - 1]) + x(p)) / 2 : L, right = i < points.length - 1 ? (x(p) + x(points[i + 1])) / 2 : W - R;
+    const area = hit(left, T, Math.max(1, right - left), H - T - B,
+      [pct(p.production_attainment), (daily ? '' : 'Week of ') + day(p.date), `${num(p.actual)} of ${num(p.planned)} planned units`]);
+    const on = () => { cross.setAttribute('visibility', 'visible'); cross.setAttribute('x1', x(p)); cross.setAttribute('x2', x(p));
+      dot.setAttribute('cx', x(p)); dot.setAttribute('cy', y(p.production_attainment)); };
+    area.addEventListener('pointerenter', on); area.addEventListener('focus', on);
+    area.addEventListener('pointerleave', rest); area.addEventListener('blur', rest);
+    svg.append(area);
+  });
+  place(id, svg, [daily ? 'Day' : 'Week starting', 'Planned', 'Actual', 'Attainment'],
+    points.map(p => [day(p.date), num(p.planned), num(p.actual), pct(p.production_attainment)]));
+}
+
+// Square at the baseline, rounded at the data end.
+const barRight = (x, y, w, h) => { const r = Math.min(4, w, h / 2); return `M${x} ${y}h${w - r}q${r} 0 ${r} ${r}v${h - 2 * r}q0 ${r} ${-r} ${r}h${r - w}z`; };
+const barUp = (x, base, w, h) => { const r = Math.min(4, h, w / 2); return `M${x} ${base}v${r - h}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}v${h - r}z`; };
+
+function oeeChart(rows) {
+  const groups = [...groupBy(rows, r => r[state.group])].map(([name, g]) => ({ name, ...summarize(g) }))
+    .sort((a, b) => (a.oee ?? 2) - (b.oee ?? 2));
+  const W = plotWidth('oee'), row = 34, L = 112, R = 52, B = 26, H = groups.length * row + B + 6;
+  const x = v => L + v * (W - L - R);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H });
+  for (const v of [0, .25, .5, .75, 1]) svg.append(
+    el('line', { x1: x(v), x2: x(v), y1: 0, y2: H - B, stroke: v ? 'var(--grid)' : 'var(--axis)' }),
+    el('text', { x: x(v), y: H - 6, 'text-anchor': 'middle' }, v * 100 + '%'));
+  groups.forEach((g, i) => {
+    const y = i * row + 8, item = el('g', { class: 'item' });
+    item.append(el('text', { class: 'strong', x: L - 8, y: y + 14, 'text-anchor': 'end' }, g.name));
+    if (g.oee) item.append(el('path', { class: 'mark', d: barRight(L, y, x(g.oee) - L, 20) }));
+    item.append(el('text', { class: 'strong', x: x(g.oee || 0) + 7, y: y + 14 }, pct(g.oee)),
+      hit(0, y - 6, W, row - 2, [`${pct(g.oee)} OEE`, g.name, `Availability ${pct(g.availability)}`, `Performance ${pct(g.performance)}`, `Quality ${pct(g.quality)}`, `Attainment ${pct(g.production_attainment)}`]));
+    svg.append(item);
+  });
+  place('oee', svg, [$('group').selectedOptions[0].text, 'OEE', 'Availability', 'Performance', 'Quality', 'Attainment'],
+    groups.map(g => [g.name, ...['oee', 'availability', 'performance', 'quality', 'production_attainment'].map(k => pct(g[k]))]));
+}
+
+// Bars and the cumulative line are both shares of the total, so one axis serves both.
+function paretoChart(id, items, unit, amountText) {
+  if (!items.length) { $(id).querySelector('.plot').replaceChildren(el('p', { class: 'empty' }, `No ${unit} in this selection.`)); $(id).querySelector('details.data')?.remove(); return; }
+  const headers = [id === 'scrap' ? 'Defect' : 'Reason', id === 'scrap' ? 'Units' : 'Minutes', 'Share', 'Cumulative'];
+  const table = items.map(d => [d.name, num(d.amount), pct(d.share), pct(d.cumulative)]);
+  const tipLines = d => [pct(d.share), d.name, amountText(d.amount), `Cumulative ${pct(d.cumulative)}`];
+  if (plotWidth(id) < 480) { place(id, paretoRows(plotWidth(id), items, tipLines), headers, table); return; }
+  const W = plotWidth(id), H = 290, L = 44, R = 8, T = 18, B = 42;
+  const band = (W - L - R) / items.length, width = Math.min(24, band * .6);
+  const y = v => T + (1 - v) * (H - T - B), mid = i => L + band * (i + .5);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H });
+  for (const v of [0, .25, .5, .75, 1]) svg.append(
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v ? 'var(--grid)' : 'var(--axis)' }),
+    el('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, v * 100 + '%'));
+  const nodes = items.map((d, i) => {
+    const item = el('g', { class: 'item' });
+    item.append(el('path', { class: 'mark', d: barUp(mid(i) - width / 2, y(0), width, y(0) - y(d.share)) }));
+    // The line starts on top of the first bar, so that label moves up and left of it.
+    item.append(i ? el('text', { class: 'strong', x: mid(i), y: y(d.share) - 6, 'text-anchor': 'middle' }, pct(d.share))
+      : el('text', { class: 'strong', x: mid(0) + 4, y: y(d.share) - 10, 'text-anchor': 'end' }, pct(d.share)));
+    d.name.split(' ').forEach((word, n) => item.append(el('text', { x: mid(i), y: H - B + 17 + n * 14, 'text-anchor': 'middle' }, word)));
+    item.append(hit(L + band * i, T, band, H - T, tipLines(d)));
+    return item;
+  });
+  const line = el('path', { d: items.map((d, i) => (i ? 'L' : 'M') + mid(i) + ' ' + y(d.cumulative)).join(''), fill: 'none', stroke: 'var(--line)', 'stroke-width': 2, 'pointer-events': 'none' });
+  svg.append(...nodes, line, ...items.map((d, i) => el('circle', { cx: mid(i), cy: y(d.cumulative), r: 4.5, fill: 'var(--line)', stroke: 'var(--surface)', 'stroke-width': 2, 'pointer-events': 'none' })));
+  place(id, svg, headers, table);
+}
+
+// On narrow screens the same Pareto runs down the page, so category names have room.
+function paretoRows(W, items, tipLines) {
+  const L = 122, R = 16, B = 26, row = 36, H = items.length * row + B;
+  const x = v => L + v * (W - L - R), mid = i => i * row + row / 2;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H });
+  for (const v of [0, .5, 1]) svg.append(
+    el('line', { x1: x(v), x2: x(v), y1: 0, y2: H - B, stroke: v ? 'var(--grid)' : 'var(--axis)' }),
+    el('text', { x: x(v), y: H - 6, 'text-anchor': 'middle' }, v * 100 + '%'));
+  items.forEach((d, i) => {
+    const item = el('g', { class: 'item' });
+    item.append(el('text', { class: 'strong', x: L - 8, y: mid(i) + 4, 'text-anchor': 'end' }, d.name),
+      el('path', { class: 'mark', d: barRight(L, mid(i) - 9, x(d.share) - L, 18) }),
+      hit(0, i * row, W, row, tipLines(d)));
+    svg.append(item);
+  });
+  svg.append(el('path', { d: items.map((d, i) => (i ? 'L' : 'M') + x(d.cumulative) + ' ' + mid(i)).join(''), fill: 'none', stroke: 'var(--line)', 'stroke-width': 2, 'pointer-events': 'none' }),
+    ...items.map((d, i) => el('circle', { cx: x(d.cumulative), cy: mid(i), r: 4.5, fill: 'var(--line)', stroke: 'var(--surface)', 'stroke-width': 2, 'pointer-events': 'none' })));
+  return svg;
+}
+
+// ---------- page ----------
+function render() {
+  tip.hidden = true;
+  const rows = selected(), s = summarize(rows);
+  for (const node of document.querySelectorAll('[data-kpi]')) {
+    const v = s[node.dataset.kpi];
+    node.dataset.value = v;
+    node.textContent = rows.length === 0 ? 'n/a' : node.dataset.kpi === 'lost_time_min' ? num(v / 60) + ' h' : pct(v);
+  }
+  const some = rows.length > 0;
+  $('sub-attainment').textContent = some ? `${num(s.actual)} of ${num(s.planned)} units` : '';
+  $('sub-scrap').textContent = some ? `${num(s.scrap)} units scrapped` : '';
+  $('sub-lost').textContent = some ? `${pct(ratio(s.lost_time_min, s.plannedMin))} of planned time` : '';
+  $('scope').textContent = state.from > state.to ? 'The start date is after the end date.'
+    : `${num(rows.length)} of ${num(ROWS.length)} records, ${day(state.from)} to ${day(state.to)}`;
+  if (!some) {
+    for (const id of ['attainment', 'oee', 'downtime', 'scrap']) {
+      $(id).querySelector('details.data')?.remove();
+      $(id).querySelector('.plot').replaceChildren(el('p', { class: 'empty' }, 'No records match these filters.'));
+    }
+    return;
+  }
+  attainmentChart(rows);
+  oeeChart(rows);
+  paretoChart('downtime', pareto(rows.flatMap(r => [[r.reason, r.downtime], ['Setup', r.setup]])), 'lost time', v => `${num(v / 60)} hours (${num(v)} min)`);
+  paretoChart('scrap', pareto(rows.map(r => [r.defect, r.scrap])), 'scrap', v => `${num(v)} units`);
+}
+
+const periods = [['all', 'All dates', FIRST, LAST], ['90', 'Last 90 days', addDays(LAST, -89), LAST], ['30', 'Last 30 days', addDays(LAST, -29), LAST],
+  ...[...new Set(LABELS.date.map(d => d.slice(0, 7)))].map(m => {
+    const inMonth = LABELS.date.filter(d => d.startsWith(m));
+    return [m, new Date(m + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }), inMonth[0], inMonth[inMonth.length - 1]];
+  })];
+$('period').append(...periods.map(([v, t]) => el('option', { value: v }, t)), el('option', { value: 'custom', hidden: '' }, 'Custom'));
+function syncDates() {
+  $('from').value = state.from; $('to').value = state.to;
+  $('period').value = (periods.find(p => p[2] === state.from && p[3] === state.to) || ['custom'])[0];
+}
+$('period').addEventListener('change', e => {
+  const p = periods.find(q => q[0] === e.target.value);
+  if (p) { [state.from, state.to] = [p[2], p[3]]; syncDates(); render(); }
+});
+for (const [id, fallback] of [['from', FIRST], ['to', LAST]]) {
+  $(id).min = FIRST; $(id).max = LAST;
+  $(id).addEventListener('change', e => { state[id] = e.target.value || fallback; syncDates(); render(); });
+}
+const pickText = k => state[k].size === 0 ? 'All' : state[k].size === 1 ? [...state[k]][0] : `${state[k].size} selected`;
+for (const [key, label] of PICKERS) {
+  const field = el('div', { class: 'field' }), box = el('details', { class: 'multi', id: 'pick-' + key });
+  const head = el('summary', { class: 'pick', 'aria-label': `${label}: All` }), text = el('span', {}, 'All'), menu = el('div', { class: 'menu' });
+  head.append(text);
+  for (const option of options[key]) {
+    const row = el('label'), check = el('input', { type: 'checkbox', value: option });
+    check.addEventListener('change', () => { check.checked ? state[key].add(option) : state[key].delete(option); showPicks(); render(); });
+    row.append(check, el('span', {}, option)); menu.append(row);
+  }
+  box.append(head, menu); field.append(el('span', {}, label), box); $('pickers').append(field);
+}
+function showPicks() {
+  for (const [key, label] of PICKERS) {
+    const box = $('pick-' + key);
+    box.querySelector('summary span').textContent = pickText(key);
+    box.querySelector('summary').setAttribute('aria-label', `${label}: ${pickText(key)}`);
+    box.querySelectorAll('input').forEach(c => { c.checked = state[key].has(c.value); });
+  }
+}
+const closeMenus = except => document.querySelectorAll('details.multi[open]').forEach(d => { if (d !== except) d.open = false; });
+document.addEventListener('click', e => closeMenus(e.target.closest('details.multi')));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenus(); tip.hidden = true; } });
+$('group').addEventListener('change', e => { state.group = e.target.value; render(); });
+$('reset').addEventListener('click', () => {
+  state.from = FIRST; state.to = LAST; PICKERS.forEach(([k]) => state[k].clear());
+  syncDates(); showPicks(); render();
+});
+let width = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; render(); } });
+syncDates(); render();
+</script>
+</body>
+</html>

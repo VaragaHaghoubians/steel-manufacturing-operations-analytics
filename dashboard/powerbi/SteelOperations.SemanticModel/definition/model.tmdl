@@ -1,0 +1,16 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataSource","CleanData","Production","Lost Time","Date","Machine","Shift","Product"]
+
+ref table Production
+ref table 'Lost Time'
+ref table Date
+ref table Machine
+ref table Shift
+ref table Product

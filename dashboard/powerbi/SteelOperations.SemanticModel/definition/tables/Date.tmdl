@@ -1,0 +1,28 @@
+/// Production days covered by the simulation.
+table Date
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		formatString: Short Date
+		isKey
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Week Start'
+		dataType: dateTime
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: Week Start
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Date = m
+		mode: import
+		source =
+				Table.RenameColumns(
+					Table.Distinct(Table.SelectColumns(CleanData, {"date", "week_start"})),
+					{{"date", "Date"}, {"week_start", "Week Start"}}
+				)

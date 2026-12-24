@@ -7,6 +7,7 @@ from cleaning import clean_data
 from kpi import summarize, grouped, pareto, operation_capacity
 from visualization import create_figures
 from reporting import management_findings, write_reports
+from dashboard import build_dashboard
 
 # You can change these two values and run the script again.
 DAYS = 180
@@ -61,9 +62,13 @@ def run_project(root=ROOT, days=DAYS, seed=SEED):
         'date_start':str(clean.date.min().date()), 'date_end':str(clean.date.max().date()),
         'overall':overall, 'findings':findings}
     (report_folder / 'metrics.json').write_text(json.dumps(results, indent=2, allow_nan=False), encoding='utf-8')
+
+    # Step 6: rebuild the interactive dashboard from the same clean records.
+    build_dashboard(clean, root / 'dashboard/index.html')
     return results
 
 if __name__ == '__main__':
     results = run_project()
     print(f"Finished: {results['observations']:,} example rows.")
     print('Open reports/manufacturing_summary.pdf to see the results.')
+    print('Open dashboard/index.html for the interactive dashboard.')
