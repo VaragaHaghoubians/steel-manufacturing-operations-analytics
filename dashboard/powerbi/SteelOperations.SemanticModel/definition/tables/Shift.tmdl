@@ -1,0 +1,23 @@
+/// Shifts in the order of the working day.
+table Shift
+
+	column Shift
+		dataType: string
+		sortByColumn: Order
+		summarizeBy: none
+		sourceColumn: Shift
+
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Order
+
+	partition Shift = m
+		mode: import
+		source =
+				#table(
+					type table [Shift = text, Order = Int64.Type],
+					{{"Morning", 1}, {"Afternoon", 2}, {"Night", 3}}
+				)

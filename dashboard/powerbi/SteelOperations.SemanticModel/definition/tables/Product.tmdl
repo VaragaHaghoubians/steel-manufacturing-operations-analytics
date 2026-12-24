@@ -1,0 +1,15 @@
+/// Product types.
+table Product
+
+	column Product
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Product
+
+	partition Product = m
+		mode: import
+		source =
+				Table.RenameColumns(
+					Table.Distinct(Table.SelectColumns(CleanData, {"product_type"})),
+					{{"product_type", "Product"}}
+				)

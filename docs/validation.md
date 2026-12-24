@@ -14,6 +14,13 @@ Verified on October 1, 2026 using Python 3.12.10 on Windows.
 - Python dependency checks reported no broken requirements.
 - Python source files compiled; the ZIP file passed its integrity check.
 
+Added on December 24, 2026 for the dashboard, using Python 3 on Linux:
+
+- Unfiltered HTML dashboard totals match reports/metrics.json.
+- Seven filter combinations in Chrome gave the same KPIs and Pareto totals as src/kpi.py.
+- A fourth automated check compares the records inside dashboard/index.html with the clean CSV.
+- The Power BI project passed file-level checks only. It has not been opened in Power BI Desktop.
+
 Run the checks yourself from the repository folder:
 
 ```powershell

@@ -10,6 +10,15 @@
 The data comes from a simulator, and some of these problems were built into it on purpose.
 More detail is in the [management summary](reports/manufacturing_summary.md).
 
+## Interactive dashboard
+
+![HTML dashboard: OEE, production attainment, downtime Pareto and scrap Pareto, synthetic data](dashboard/screenshot.png)
+
+Download [dashboard/index.html](dashboard/index.html) and open it in a browser. It filters by date,
+machine, operation, shift and product. The screenshot shows this HTML dashboard with synthetic data.
+A [Power BI project](dashboard/README.md#power-bi-project) with matching measures is included as text files;
+it has not been opened in Power BI Desktop yet.
+
 ## Overview
 
 A Python project simulating a small steel fabrication plant with **Pressing →
@@ -89,7 +98,8 @@ They support a demonstration of investigation priorities, not causal conclusions
 
 ## Tools Used
 
-Python, Pandas, NumPy, Matplotlib and Jupyter. Openpyxl exports an Excel
+Python, Pandas, NumPy, Matplotlib and Jupyter. The dashboard uses plain HTML, CSS and
+JavaScript. The Power BI project uses TMDL, DAX and Power Query. Openpyxl exports an Excel
 workbook for optional follow-up analysis. ReportLab produces a management PDF.
 No ML or predictive maintenance is required in version one.
 
@@ -104,8 +114,8 @@ steel-manufacturing-operations-analytics/
 ├── src/                 # short Python scripts for each step
 ├── reports/             # figures, management summary PDF/Markdown, metrics JSON
 ├── docs/                # schema, methodology, KPI examples, validation
-├── dashboard/README.md  # optional Excel / Power BI extension
-└── tests/               # three simple calculation and data checks
+├── dashboard/           # interactive HTML dashboard, Power BI project
+└── tests/               # four simple calculation and data checks
 ```
 
 ## How to Run
@@ -117,6 +127,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe .\src\main.py
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 Start-Process .\reports\manufacturing_summary.pdf
+Start-Process .\dashboard\index.html
 ```
 Optional notebook environment:
 ```powershell
@@ -137,8 +148,8 @@ Zero-output rows are supported with undefined quality and OEE where appropriate.
 
 ## Future Improvements
 
-Add event-level losses, product routing and WIP, validate rates with operations,
-and build an Excel or Power BI dashboard after the Python analysis. Public steel-defect
+Add event-level losses, product routing and WIP, and validate rates with operations.
+Check the Power BI project in Power BI Desktop. Public steel-defect
 analysis and predictive maintenance are separate optional projects.
 
 ## Data Sources

@@ -1,0 +1,22 @@
+/// Address of the clean data file. The file holds synthetic data.
+expression DataSource = "https://raw.githubusercontent.com/VaragaHaghoubians/steel-manufacturing-operations-analytics/main/data/processed/manufacturing_clean.csv" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+
+	annotation PBI_ResultType = Text
+
+/// One row per date, shift and machine. The tables below are all built from this query.
+expression CleanData =
+		let
+			Source = Csv.Document(Web.Contents(DataSource), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+			Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+			Typed = Table.TransformColumnTypes(Headers, {
+				{"date", type date}, {"week_start", type date},
+				{"planned_quantity", Int64.Type}, {"actual_quantity", Int64.Type},
+				{"good_quantity", Int64.Type}, {"scrap_quantity", Int64.Type},
+				{"cycle_time_sec", type number}, {"ideal_cycle_time_sec", type number},
+				{"planned_production_min", Int64.Type}, {"setup_time_min", Int64.Type},
+				{"downtime_min", Int64.Type}, {"runtime_min", Int64.Type}
+			}, "en-US")
+		in
+			Typed
+
+	annotation PBI_ResultType = Table

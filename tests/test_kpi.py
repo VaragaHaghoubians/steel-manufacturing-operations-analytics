@@ -1,12 +1,15 @@
 """A few simple checks: known-answer math and invalid-data handling."""
+import json
 import sys
 import unittest
 from pathlib import Path
 import pandas as pd
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'src'))
 from generate_data import generate_data
 from cleaning import clean_data
 from kpi import summarize, operation_capacity
+from dashboard import NUMBERS, dashboard_data
 
 class BasicChecks(unittest.TestCase):
     def test_worked_oee_example(self):
@@ -38,6 +41,18 @@ class BasicChecks(unittest.TestCase):
         expected = welding.good_quantity.sum() / 6 / 7.5
         rates = operation_capacity(clean).set_index('operation')
         self.assertAlmostEqual(rates.loc['Spot Welding','mean_good_units_per_scheduled_hour'], expected)
+
+    def test_dashboard_holds_the_reported_data(self):
+        page = (ROOT / 'dashboard/index.html').read_text(encoding='utf-8')
+        embedded = json.loads(page.split('type="application/json">')[1].split('</script>')[0])
+        clean = pd.read_csv(ROOT / 'data/processed/manufacturing_clean.csv')
+        # Fails if the CSV was regenerated without rebuilding the dashboard.
+        self.assertEqual(embedded, dashboard_data(clean))
+        numbers = pd.DataFrame([row[6:] for row in embedded['rows']], columns=NUMBERS)
+        totals = summarize(numbers.assign(cycle_time_sec=0))
+        reported = json.loads((ROOT / 'reports/metrics.json').read_text(encoding='utf-8'))['overall']
+        for name in ['planned_quantity','actual_quantity','scrap_quantity','production_attainment','oee']:
+            self.assertAlmostEqual(totals[name], reported[name])
 
 if __name__ == '__main__':
     unittest.main()

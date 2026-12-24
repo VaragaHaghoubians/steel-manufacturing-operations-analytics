@@ -1,0 +1,83 @@
+/// Synthetic data. Setup is its own reason next to the attributed downtime reasons, as in src/main.py.
+table 'Lost Time'
+
+	measure 'Lost Minutes' =
+			VAR Amount = SUM('Lost Time'[Minutes])
+			RETURN
+				IF(Amount > 0, Amount)
+		formatString: #,##0
+		displayFolder: Pareto
+
+	measure 'Lost Time Share' = DIVIDE([Lost Minutes], CALCULATE([Lost Minutes], ALLSELECTED('Lost Time'[Reason])))
+		formatString: 0.0%
+		displayFolder: Pareto
+
+	/// Running share from the largest reason down. Tied categories show the same value.
+	measure 'Lost Time Cumulative Share' =
+			VAR Amount = [Lost Minutes]
+			VAR Total = CALCULATE([Lost Minutes], ALLSELECTED('Lost Time'[Reason]))
+			VAR Running =
+				SUMX(
+					FILTER(ALLSELECTED('Lost Time'[Reason]), [Lost Minutes] >= Amount),
+					[Lost Minutes]
+				)
+			RETURN
+				IF(NOT ISBLANK(Amount), DIVIDE(Running, Total))
+		formatString: 0.0%
+		displayFolder: Pareto
+
+	column date
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column shift
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: shift
+
+	column machine_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: machine_id
+
+	column product_type
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_type
+
+	column Reason
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Reason
+
+	column Minutes
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Minutes
+
+	partition 'Lost Time' = m
+		mode: import
+		source =
+				let
+					Keys = {"date", "shift", "machine_id", "product_type"},
+					Downtime = Table.RenameColumns(
+						Table.SelectColumns(CleanData, Keys & {"downtime_reason", "downtime_min"}),
+						{{"downtime_reason", "Reason"}, {"downtime_min", "Minutes"}}
+					),
+					SetupMinutes = Table.RenameColumns(
+						Table.SelectColumns(CleanData, Keys & {"setup_time_min"}),
+						{{"setup_time_min", "Minutes"}}
+					),
+					Setup = Table.AddColumn(SetupMinutes, "Reason", each "Setup", type text)
+				in
+					Table.Combine({Downtime, Setup})

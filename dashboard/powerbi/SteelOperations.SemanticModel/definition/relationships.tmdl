@@ -1,0 +1,32 @@
+relationship Production_date
+	fromColumn: Production.date
+	toColumn: Date.Date
+
+relationship Production_shift
+	fromColumn: Production.shift
+	toColumn: Shift.Shift
+
+relationship Production_machine_id
+	fromColumn: Production.machine_id
+	toColumn: Machine.Machine
+
+relationship Production_product_type
+	fromColumn: Production.product_type
+	toColumn: Product.Product
+
+relationship LostTime_date
+	fromColumn: 'Lost Time'.date
+	toColumn: Date.Date
+
+relationship LostTime_shift
+	fromColumn: 'Lost Time'.shift
+	toColumn: Shift.Shift
+
+relationship LostTime_machine_id
+	fromColumn: 'Lost Time'.machine_id
+	toColumn: Machine.Machine
+
+relationship LostTime_product_type
+	fromColumn: 'Lost Time'.product_type
+	toColumn: Product.Product
+

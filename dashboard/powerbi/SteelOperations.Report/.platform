@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "SteelOperations"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "7830b970-e1b0-5440-8e85-20d01551232d"
+  }
+}
